@@ -1,0 +1,19 @@
+# Build artifacts
+plugin-build/rootfs/
+plugin-build/config.json
+__pycache__/
+*.pyc
+
+# Test files (keep examples)
+docker-compose.test.yml
+docker-compose.startup-test.yml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo

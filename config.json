@@ -1,0 +1,25 @@
+{
+  "description": "SSH/Git fetch volume plugin",
+  "documentation": "https://github.com/user/sshfetch-plugin",
+  "entrypoint": ["/usr/local/bin/python3", "/plugin.py"],
+  "interface": {
+    "types": ["docker.volumedriver/1.0"],
+    "socket": "sshfetch.sock"
+  },
+  "linux": {
+    "capabilities": ["CAP_SYS_ADMIN", "CAP_CHOWN", "CAP_DAC_OVERRIDE"],
+    "allowAllDevices": false,
+    "devices": null
+  },
+  "network": {
+    "type": "host"
+  },
+  "propagatedMount": "/mnt/volumes",
+  "env": [
+    {
+      "name": "SSH_AUTH_SOCK",
+      "settable": ["value"],
+      "value": ""
+    }
+  ]
+}

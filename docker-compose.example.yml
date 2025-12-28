@@ -1,0 +1,102 @@
+services:
+  app:
+    image: node:20-alpine
+    command: sh -c "ls -la /code && node /code/index.js"
+    volumes:
+      - code:/code
+
+# ============================================
+# ВАРИАНТЫ ИСТОЧНИКОВ
+# ============================================
+
+volumes:
+
+  # -----------------------------------------
+  # 1. SCP — один файл по SSH (как раньше)
+  # -----------------------------------------
+  scp_example:
+    driver: sshfetch:latest
+    driver_opts:
+      source: deploy@server:/home/deploy/app/index.js
+      # type: scp  # по умолчанию
+
+  # -----------------------------------------
+  # 2. GIT ARCHIVE — файл/папка из репо (SSH)
+  #    Быстро, не клонирует весь репо
+  # -----------------------------------------
+  git_archive_file:
+    driver: sshfetch:latest
+    driver_opts:
+      type: git
+      repo: git@github.com:user/myapp.git
+      branch: main
+      path: src/index.js  # конкретный файл
+
+  git_archive_folder:
+    driver: sshfetch:latest
+    driver_opts:
+      type: git
+      repo: git@gitlab.com:company/backend.git
+      branch: release
+      path: dist/  # целая папка
+
+  # -----------------------------------------
+  # 3. GIT CLONE — полный shallow clone
+  # -----------------------------------------
+  git_clone_full:
+    driver: sshfetch:latest
+    driver_opts:
+      type: git-clone
+      repo: git@github.com:user/myapp.git
+      branch: main
+
+  # С sparse checkout (только нужная папка)
+  git_clone_sparse:
+    driver: sshfetch:latest
+    driver_opts:
+      type: git-clone
+      repo: git@github.com:user/monorepo.git
+      branch: main
+      sparse: packages/api/  # качает только эту папку
+
+  # -----------------------------------------
+  # 4. GITHUB/GITLAB API — через HTTPS
+  #    Не нужен SSH, работает с публичными репо
+  # -----------------------------------------
+  github_public:
+    driver: sshfetch:latest
+    driver_opts:
+      type: github
+      repo: github.com/expressjs/express
+      branch: master
+      path: lib/  # опционально: только эта папка
+
+  gitlab_public:
+    driver: sshfetch:latest
+    driver_opts:
+      type: gitlab
+      repo: gitlab.com/gitlab-org/gitlab-runner
+      branch: main
+
+  # -----------------------------------------
+  # ОБЩИЕ ОПЦИИ
+  # -----------------------------------------
+  with_refresh:
+    driver: sshfetch:latest
+    driver_opts:
+      type: git
+      repo: git@github.com:user/app.git
+      branch: develop
+      refresh: "true"  # перекачивать при каждом up
+
+# ============================================
+# ПРИМЕРЫ ИСПОЛЬЗОВАНИЯ
+# ============================================
+
+  # Пример: Node.js приложение из GitHub
+  code:
+    driver: sshfetch:latest
+    driver_opts:
+      type: git-clone
+      repo: git@github.com:user/myapp.git
+      branch: main

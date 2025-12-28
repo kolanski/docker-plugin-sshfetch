@@ -1,0 +1,69 @@
+name: Build and Release Plugin
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build plugin rootfs
+        run: |
+          docker build -t sshfetch-rootfs -f Dockerfile .
+          mkdir -p plugin-build/rootfs
+          CONTAINER_ID=$(docker create sshfetch-rootfs true)
+          docker export $CONTAINER_ID | tar -x -C plugin-build/rootfs
+          docker rm $CONTAINER_ID
+          cp config.json plugin-build/
+
+      - name: Create and push plugin
+        run: |
+          PLUGIN_TAG="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest"
+          PLUGIN_TAG=$(echo "$PLUGIN_TAG" | tr '[:upper:]' '[:lower:]')
+
+          # Also create version tag if this is a release
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            VERSION_TAG="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.ref_name }}"
+            VERSION_TAG=$(echo "$VERSION_TAG" | tr '[:upper:]' '[:lower:]')
+          fi
+
+          echo "Creating plugin: $PLUGIN_TAG"
+          docker plugin create $PLUGIN_TAG plugin-build/
+          docker plugin push $PLUGIN_TAG
+
+          if [ -n "$VERSION_TAG" ]; then
+            echo "Creating version tag: $VERSION_TAG"
+            docker plugin rm $PLUGIN_TAG || true
+            docker plugin create $VERSION_TAG plugin-build/
+            docker plugin push $VERSION_TAG
+          fi
+
+      - name: Print install instructions
+        run: |
+          echo "============================================"
+          echo "Plugin published successfully!"
+          echo ""
+          echo "Install with:"
+          echo "  docker plugin install ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest"
+          echo "============================================"
